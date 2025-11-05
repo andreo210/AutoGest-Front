@@ -1,0 +1,103 @@
+<section class="cars" id="cars">
+  <div class="container-car">
+
+    <!-- Cabeçalho -->
+    <div class="heading">
+
+      <!-- Loading -->
+      <div *ngIf="isLoading" class="loading">
+        <div class="spinner" role="status"></div>
+        <p>Carregando carros...</p>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="error && !isLoading" class="error-box">
+        <h4>Erro ao carregar carros</h4>
+        <p>{{ error }}</p>
+        <button class="btn btn-warning" (click)="loadCars()">Tentar novamente</button>
+      </div>
+
+      <span>Todos carros</span>
+      <h2>Nós temos todos os tipos de carros</h2>
+      <p>Explore nossa seleção de veículos de todas as marcas e modelos.</p>
+
+      <input
+        type="text"
+        class="search"
+        placeholder="Buscar por nome, ano ou descrição..."
+        [(ngModel)]="searchTerm"
+      />
+    </div>
+
+    <!-- Lista de Carros -->
+    <div *ngIf="!isLoading && !error" class="cars-container">
+      <div
+        *ngFor="let car of filteredCars() | paginate: { itemsPerPage: 9, currentPage: p }"
+        class="box"
+      >
+        <img
+          [src]="getImageSrc(car)"
+          [alt]="car.nome"
+          (error)="onImageError($event, car)"
+          loading="lazy"
+        />
+
+        <div class="card-text">
+          <p>Fiat • {{ car.ano }} • {{ car.km | number }} km</p>
+          <h5>{{ car.nome }}</h5>
+          
+          <p class="description">{{ car.descricao }}</p>
+
+          <!-- Atributos -->
+          <div *ngIf="car.atributos" class="atributos">
+            <p>{{ car.atributos.titulo }}</p><br>
+            <p>{{ car.atributos.especificacao }}</p>
+          </div>
+
+          <!-- Preços -->
+          <div class="price-section">
+            <p><strong>{{ formatPrice(car.preco) }}</strong></p>
+            <p *ngIf="car.preco_novo !== car.preco">
+              <small> Novo: {{ formatPrice(car.preco_novo) }}</small>
+            </p>
+          </div>
+
+          <!-- Status -->
+          <div class="status-badges">
+            <span *ngIf="car.usado" class="badge bg-warning">Usado</span>
+            <span *ngIf="car.automatico" class="badge bg-info">Automático</span>
+            <span *ngIf="car.vendido" class="badge bg-danger">Vendido</span>
+            <span *ngIf="!car.ativo" class="badge bg-secondary">Inativo</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <button
+            class="btn btn-saiba"
+            [disabled]="car.vendido || !car.ativo"          >
+            {{ car.vendido ? 'Vendido' : (car.ativo ? 'Saiba mais...' : 'Indisponível') }}
+          </button> 
+          <i class="bx bx-share"></i>
+          <i class="bx bxl-whatsapp"></i>         
+        </div>
+      </div>
+    </div>
+
+    <!-- Paginação -->
+    <div class="paginacao">
+      <pagination-controls
+        (pageChange)="p = $event"
+        previousLabel="Anterior"
+        nextLabel="Próxima"
+      ></pagination-controls>
+    </div>
+
+    <!-- Nenhum carro -->
+    <div
+      *ngIf="cars.length === 0 && !isLoading && !error"
+      class="text-center mt-5"
+    >
+      <p>Nenhum carro disponível no momento.</p>
+    </div>
+  </div>
+</section>

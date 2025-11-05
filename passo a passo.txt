@@ -1,0 +1,688 @@
+# 📋 TUTORIAL COMPLETO ANGULAR 20.3.8 - SISTEMA LOJA DE CARROS
+
+## 🚀 PARTE 1: INSTALAÇÃO E CONFIGURAÇÃO INICIAL
+
+### Passo 1.1: Instalar/Atualizar Angular CLI
+npm install -g @angular/cli@latest
+ng version
+
+### Passo 1.2: Criar Novo Projeto
+ng new auto-masters-frontend
+
+### intalar paginação
+npm install ngx-pagination
+
+# Selecionar:
+# ✅ Add Angular routing? Yes
+# ✅ Stylesheet format? CSS
+# ✅ Enable SSR? No
+
+### Passo 1.3: Navegar e Instalar Dependências
+cd auto-masters-frontend
+npm install bootstrap @fortawesome/fontawesome-free
+
+### Passo 1.4: Configurar Bootstrap
+No arquivo `src/styles.css` adicionar:
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import '@fortawesome/fontawesome-free/css/all.min.css';
+
+## 📁 PARTE 2: CRIAR ESTRUTURA COM STANDALONE COMPONENTS
+
+### Passo 2.1: Comandos para Angular 20.3.8
+# Criar pastas manualmente (Windows)
+mkdir src\app\components\layouts
+mkdir src\app\components\shared
+mkdir src\app\services
+mkdir src\app\models
+mkdir src\app\guards
+mkdir src\app\interceptors
+mkdir src\app\pages\client
+mkdir src\app\pages\admin
+
+# Layouts (STANDALONE)
+ng g c components/layouts/client-layout --standalone
+ng g c components/layouts/admin-layout --standalone
+
+# Componentes Shared (STANDALONE)
+ng g c components/shared/header --standalone
+ng g c components/shared/footer --standalone
+ng g c components/shared/loading-spinner --standalone
+
+# Criar página Home
+ng g c pages/client/home --standalone
+
+# Criar página Cars
+ng g c pages/client/cars --standalone
+
+# Criar página Parts  
+ng g c pages/client/parts --standalone
+
+# Criar páginas do Admin
+ng g c pages/admin/dashboard --standalone
+ng g c pages/admin/car-management --standalone
+ng g c pages/admin/part-management --standalone
+
+
+
+# Services
+ng g s services/api
+ng g s services/auth
+
+# Interfaces
+ng g i models/car
+ng g i models/part
+ng g i models/order
+ng g i models/user
+
+# Guards (STANDALONE)
+ng g g guards/auth --standalone
+# Selecionar: ✅ CanActivate
+
+# Interceptors (STANDALONE)
+ng g interceptor interceptors/auth --standalone
+
+## 🔧 PARTE 3: CONFIGURAÇÃO ANGULAR 20.3.8
+
+### Passo 3.1: Configurar App Config
+Arquivo: `src/app/app.config.ts`
+
+import { ApplicationConfig } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+
+import { routes } from './app.routes';
+import { authInterceptor } from './interceptors/auth.interceptor';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes),
+    provideHttpClient(
+      withInterceptors([authInterceptor])
+    )
+  ]
+};
+
+Home Component (src/app/pages/client/home/home.component.ts)
+typescript
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+
+@Component({
+  selector: 'app-home',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  templateUrl: './home.component.html',
+  styleUrl: './home.component.css'
+})
+export class HomeComponent { }
+
+
+Cars Component (src/app/pages/client/cars/cars.component.ts)
+typescript
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+@Component({
+  selector: 'app-cars',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './cars.component.html',
+  styleUrl: './cars.component.css'
+})
+export class CarsComponent { }
+
+Parts Component (src/app/pages/client/parts/parts.component.ts)
+typescript
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+@Component({
+  selector: 'app-parts',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './parts.component.html',
+  styleUrl: './parts.component.css'
+})
+export class PartsComponent { }
+
+
+Dashboard Component (src/app/pages/admin/dashboard/dashboard.component.ts)
+typescript
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+@Component({
+  selector: 'app-dashboard',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './dashboard.component.html',
+  styleUrl: './dashboard.component.css'
+})
+export class DashboardComponent { }
+
+
+
+
+### Passo 3.2: Configurar Rotas
+Arquivo: `src/app/app.routes.ts`
+
+import { Routes } from '@angular/router';
+import { authGuard } from './guards/auth.guard';
+
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./components/layouts/client-layout/client-layout.component').then(m => m.ClientLayoutComponent),
+    children: [
+      { 
+        path: '', 
+        loadComponent: () => import('./pages/client/home/home.component').then(m => m.HomeComponent) 
+      },
+      { 
+        path: 'cars', 
+        loadComponent: () => import('./pages/client/cars/cars.component').then(m => m.CarsComponent) 
+      },
+      { 
+        path: 'parts', 
+        loadComponent: () => import('./pages/client/parts/parts.component').then(m => m.PartsComponent) 
+      }
+    ]
+  },
+  {
+    path: 'admin',
+    loadComponent: () => import('./components/layouts/admin-layout/admin-layout.component').then(m => m.AdminLayoutComponent),
+    canActivate: [authGuard],
+    children: [
+      { 
+        path: '', 
+        loadComponent: () => import('./pages/admin/dashboard/dashboard.component').then(m => m.DashboardComponent) 
+      },
+      { 
+        path: 'cars', 
+        loadComponent: () => import('./pages/admin/car-management/car-management.component').then(m => m.CarManagementComponent) 
+      },
+      { 
+        path: 'parts', 
+        loadComponent: () => import('./pages/admin/part-management/part-management.component').then(m => m.PartManagementComponent) 
+      }
+    ]
+  },
+  { path: '**', redirectTo: '' }
+];
+
+### Passo 3.3: App Component Principal
+Arquivo: `src/app/app.component.ts` (já deve estar assim):
+
+import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [RouterOutlet],
+  templateUrl: './app.component.html',
+  styleUrl: './app.component.css'
+})
+export class AppComponent {
+  title = 'auto-masters-frontend';
+}
+
+## 🛠 PARTE 4: IMPLEMENTAÇÃO DOS COMPONENTES
+
+### Passo 4.1: Client Layout Component
+Arquivo: `src/app/components/layouts/client-layout/client-layout.component.ts`
+
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { HeaderComponent } from '../../shared/header/header.component';
+import { FooterComponent } from '../../shared/footer/footer.component';
+
+@Component({
+  selector: 'app-client-layout',
+  standalone: true,
+  imports: [CommonModule, RouterModule, HeaderComponent, FooterComponent],
+  templateUrl: './client-layout.component.html',
+  styleUrl: './client-layout.component.css'
+})
+export class ClientLayoutComponent { }
+
+Arquivo: `src/app/components/layouts/client-layout/client-layout.component.html`
+
+<app-header></app-header>
+<main>
+  <router-outlet></router-outlet>
+</main>
+<app-footer></app-footer>
+
+### Passo 4.2: Header Component
+Arquivo: `src/app/components/shared/header/header.component.ts`
+
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+
+@Component({
+  selector: 'app-header',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  templateUrl: './header.component.html',
+  styleUrl: './header.component.css'
+})
+export class HeaderComponent {
+  isLoggedIn = false;
+  isAdmin = false;
+  userName = '';
+
+  constructor() {
+    this.checkAuthStatus();
+  }
+
+  checkAuthStatus(): void {
+    const token = localStorage.getItem('auth_token');
+    const userData = localStorage.getItem('user_data');
+    
+    this.isLoggedIn = !!token;
+    
+    if (userData) {
+      try {
+        const user = JSON.parse(userData);
+        this.userName = user.name;
+        this.isAdmin = user.role === 'admin';
+      } catch (e) {
+        console.error('Erro ao parsear user data:', e);
+      }
+    }
+  }
+
+  navigateToAdmin(): void {
+    window.location.href = '/admin';
+  }
+
+  logout(): void {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('user_data');
+    this.isLoggedIn = false;
+    this.isAdmin = false;
+    this.userName = '';
+    window.location.href = '/';
+  }
+}
+
+Arquivo: `src/app/components/shared/header/header.component.html`
+
+<header class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand" routerLink="/">
+      <i class="fas fa-car me-2"></i>
+      AutoMasters
+    </a>
+    
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/" routerLinkActive="active">Início</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/cars" routerLinkActive="active">Carros</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/parts" routerLinkActive="active">Peças</a>
+        </li>
+      </ul>
+      
+      <div class="navbar-nav">
+        <div *ngIf="isLoggedIn" class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+            <i class="fas fa-user me-1"></i>
+            {{ userName }}
+          </a>
+          <ul class="dropdown-menu">
+            <li *ngIf="isAdmin">
+              <a class="dropdown-item" (click)="navigateToAdmin()">
+                <i class="fas fa-cog me-2"></i>Painel Admin
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item text-danger" (click)="logout()">
+                <i class="fas fa-sign-out-alt me-2"></i>Sair
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+### Passo 4.3: Footer Component
+Arquivo: `src/app/components/shared/footer/footer.component.html`
+
+<footer class="bg-dark text-light py-4 mt-5">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-4">
+        <h5>AutoMasters</h5>
+        <p>Oferecendo os melhores carros e peças automotivas.</p>
+      </div>
+      <div class="col-md-4">
+        <h5>Links Rápidos</h5>
+        <ul class="list-unstyled">
+          <li><a routerLink="/" class="text-light">Início</a></li>
+          <li><a routerLink="/cars" class="text-light">Carros</a></li>
+          <li><a routerLink="/parts" class="text-light">Peças</a></li>
+        </ul>
+      </div>
+      <div class="col-md-4">
+        <h5>Contato</h5>
+        <ul class="list-unstyled">
+          <li><i class="fas fa-map-marker-alt me-2"></i> Endereço: Rua Exemplo, 123</li>
+          <li><i class="fas fa-phone me-2"></i> Telefone: (11) 9999-9999</li>
+          <li><i class="fas fa-envelope me-2"></i> Email: contato@automasters.com</li>
+        </ul>
+      </div>
+    </div>
+    <hr class="my-4">
+    <div class="text-center">
+      &copy; 2024 AutoMasters. Todos os direitos reservados.
+    </div>
+  </div>
+</footer>
+
+### Passo 4.4: Auth Interceptor (Standalone)
+Arquivo: `src/app/interceptors/auth.interceptor.ts`
+
+import { HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError } from 'rxjs/operators';
+import { throwError } from 'rxjs';
+
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const router = inject(Router);
+  
+  const token = localStorage.getItem('auth_token');
+  
+  let clonedRequest = req;
+
+  if (token) {
+    clonedRequest = req.clone({
+      setHeaders: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+  }
+
+  return next(clonedRequest).pipe(
+    catchError((error) => {
+      if (error.status === 401) {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('user_data');
+        router.navigate(['/']);
+      }
+      return throwError(() => error);
+    })
+  );
+};
+
+### Passo 4.5: Auth Guard (Standalone)
+Arquivo: `src/app/guards/auth.guard.ts`
+
+import { CanActivateFn } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+
+export const authGuard: CanActivateFn = () => {
+  const router = inject(Router);
+  
+  const token = localStorage.getItem('auth_token');
+  const userData = localStorage.getItem('user_data');
+
+  if (token && userData) {
+    try {
+      const user = JSON.parse(userData);
+      if (user.role === 'admin') {
+        return true;
+      }
+    } catch (e) {
+      console.error('Erro ao parsear user data:', e);
+    }
+  }
+
+  router.navigate(['/']);
+  return false;
+};
+
+### Passo 4.6: API Service
+Arquivo: `src/app/services/api.service.ts`
+
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { Car, Part, Order, User } from '../models';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ApiService {
+  private baseUrl = 'http://localhost:8000/api';
+
+  constructor(private http: HttpClient) { }
+
+  private getHeaders(): HttpHeaders {
+    const token = localStorage.getItem('auth_token');
+    return new HttpHeaders({
+      'Content-Type': 'application/json',
+      ...(token && { 'Authorization': `Bearer ${token}` })
+    });
+  }
+
+  getCars(params?: any): Observable<Car[]> {
+    return this.http.get<Car[]>(`${this.baseUrl}/cars/`, { 
+      headers: this.getHeaders(),
+      params: new HttpParams({ fromObject: params })
+    });
+  }
+
+  createCar(car: Car): Observable<Car> {
+    return this.http.post<Car>(`${this.baseUrl}/cars/`, car, { 
+      headers: this.getHeaders() 
+    });
+  }
+
+  getParts(params?: any): Observable<Part[]> {
+    return this.http.get<Part[]>(`${this.baseUrl}/parts/`, { 
+      headers: this.getHeaders(),
+      params: new HttpParams({ fromObject: params })
+    });
+  }
+
+  createPart(part: Part): Observable<Part> {
+    return this.http.post<Part>(`${this.baseUrl}/parts/`, part, { 
+      headers: this.getHeaders() 
+    });
+  }
+
+  login(credentials: any): Observable<{ token: string; user: User }> {
+    return this.http.post<{ token: string; user: User }>(
+      `${this.baseUrl}/auth/login/`, 
+      credentials
+    );
+  }
+}
+
+### Passo 4.7: Models
+Arquivo: `src/app/models/car.ts`
+
+export interface Car {
+  id?: number;
+  model: string;
+  brand: string;
+  year: number;
+  price: number;
+  stock: number;
+  description: string;
+  image_url?: string;
+}
+
+Arquivo: `src/app/models/part.ts`
+
+export interface Part {
+  id?: number;
+  name: string;
+  category: string;
+  price: number;
+  stock: number;
+  description: string;
+  image_url?: string;
+}
+
+Arquivo: `src/app/models/user.ts`
+
+export interface User {
+  id?: number;
+  name: string;
+  email: string;
+  role: 'customer' | 'admin';
+}
+
+## 🎨 PARTE 5: CRIAR PÁGINA HOME
+
+### Passo 5.1: Criar Home Component
+ng g c pages/client/home --standalone
+
+Arquivo: `src/app/pages/client/home/home.component.ts`
+
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+
+@Component({
+  selector: 'app-home',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  templateUrl: './home.component.html',
+  styleUrl: './home.component.css'
+})
+export class HomeComponent { }
+
+Arquivo: `src/app/pages/client/home/home.component.html`
+
+<section class="hero-section bg-dark text-light py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-6">
+        <h1 class="display-4 fw-bold">Encontre o Carro dos Seus Sonhos</h1>
+        <p class="lead">Na AutoMasters, oferecemos uma ampla seleção de carros novos e usados, além de peças de qualidade para o seu veículo.</p>
+        <button class="btn btn-primary btn-lg" routerLink="/cars">Ver Carros</button>
+      </div>
+      <div class="col-lg-6">
+        <div class="bg-secondary rounded d-flex align-items-center justify-content-center" style="height: 300px;">
+          <span class="text-white-50">Imagem do Carro</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features-section py-5">
+  <div class="container">
+    <div class="row text-center">
+      <div class="col-md-4">
+        <i class="fas fa-car fa-3x text-primary mb-3"></i>
+        <h3>Carros Qualificados</h3>
+        <p>Veículos inspecionados e com garantia</p>
+      </div>
+      <div class="col-md-4">
+        <i class="fas fa-cogs fa-3x text-primary mb-3"></i>
+        <h3>Peças Originais</h3>
+        <p>Peças de qualidade com procedência</p>
+      </div>
+      <div class="col-md-4">
+        <i class="fas fa-headset fa-3x text-primary mb-3"></i>
+        <h3>Suporte 24/7</h3>
+        <p>Atendimento especializado</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+## 🚀 PARTE 6: EXECUTAR O PROJETO
+
+### Passo 6.1: Iniciar Desenvolvimento
+# Terminal 1 - Backend
+python manage.py runserver
+
+# Terminal 2 - Frontend
+ng serve
+
+# Acessar: http://localhost:4200
+
+### Passo 6.2: Build de Produção
+ng build
+# Arquivos em: dist/auto-masters-frontend/browser/
+
+## 📋 PARTE 7: COMANDOS ANGULAR 20.3.8
+
+### Desenvolvimento
+ng serve
+ng serve --port 4201
+ng serve --open
+
+### Build
+ng build
+ng build --configuration=production
+
+### Geração de Componentes
+ng g c caminho/componente --standalone
+ng g s caminho/servico
+ng g i caminho/interface
+ng g g caminho/guard --standalone
+ng g interceptor caminho/interceptor --standalone
+
+## ✅ PRÓXIMOS PASSOS RECOMENDADOS
+
+1. Criar página de Carros
+2. Criar página de Peças
+3. Implementar painel administrativo
+4. Conectar com API Python
+5. Implementar autenticação completa
+
+## 🚨 DICAS ANGULAR 20+
+
+- Todos os componentes são Standalone por padrão
+- Use `loadComponent` para lazy loading
+- `app.config.ts` substitui `app.module.ts`
+- Interceptors agora são funções
+- Guards agora são funções
+
+## 🛡️ O QUE FOI CRIADO:
+
+✅ AuthGuard - Protege rotas administrativas
+✅ AuthInterceptor - Gerencia autenticação automática
+✅ API Service - Comunicação com backend
+✅ Layouts - Estrutura do site
+✅ Components - Header, Footer, Loading
+
+SEU PROJETO ANGULAR 20.3.8 ESTÁ PRONTO! 🎉
+
+
+
+
+ RESUMO DA COMUNICAÇÃO
+✅ App Component → Router → Layout → Páginas
+app.html->clients-layout.html->(monta header e o footer) e as paginas que ficarão no meio
+
+✅ Header tem links que mudam as Rotas
+
+✅ Rotas determinam qual Componente carregar
+
+✅ Services compartilham dados entre Componentes
+
+✅ Layout mantém Header/Footer fixos, Conteúdo mud

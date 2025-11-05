@@ -1,0 +1,40 @@
+<div class="parts" id="parts">
+        <!-- Loading -->
+        <div *ngIf="isLoading" class="">
+            <div class="spinner-border" role="status">
+            <span class="visually-hidden">Carregando...</span>
+            </div>
+            <p>Carregando carros...</p>
+        </div>
+
+        <!-- Error -->
+        <div *ngIf="error && !isLoading" class="">
+            <h4>Erro ao carregar carros</h4>
+            <p>{{ error }}</p>
+            <button class="btn btn-warning" (click)="loadParts()">Tentar Novamente</button>
+        </div> 
+        <div class="heading">
+            <span>O que nós ofertamos</span>
+            <h2>seu carro</h2>
+            <p>testet teste tetse</p>            
+       
+        </div>
+        <div *ngIf="!isLoading && !error" class="cars-container"></div>
+            <div class="parts-container container">
+                <!--box 1-->
+                <div *ngFor="let part of parts | paginate: { itemsPerPage: 9, currentPage: p }" class="box">
+                    <img
+                        [src]="getImageSrc(part)"
+                        [alt]="part"
+                        (error)="onImageError($event, part)"
+                        loading="lazy"
+                        />
+                    <h3>Auto</h3>
+                    <span>$120.00</span>
+                    <i class="bx bxs-star">(6 revisão)</i>
+                    <a href="#" class="btn">compre agora</a>
+                    <a href="#" class="details">veja detalhes</a>
+                </div>           
+            </div>
+        </div>
+    
